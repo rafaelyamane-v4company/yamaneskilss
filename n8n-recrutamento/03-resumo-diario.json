@@ -12,7 +12,7 @@
           ]
         }
       },
-      "id": "5be9d19b-305f-4a9d-9f39-52d468b7d77e",
+      "id": "415e92c1-66b6-4b6b-862b-967b16c604bc",
       "name": "Todo dia útil às 12h",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -26,31 +26,31 @@
         "assignments": {
           "assignments": [
             {
-              "id": "725e8b95-a739-49bc-a9a6-cceac4b650ea",
+              "id": "84570fa6-1d27-469e-aa9a-ca4bcf351a84",
               "name": "server_url",
               "value": "https://v4fonta26uazapicom.uazapi.com",
               "type": "string"
             },
             {
-              "id": "b409d65e-20c5-445c-91cb-686a0f4e90aa",
+              "id": "b1323553-368d-41c5-8a16-49d68047c2c3",
               "name": "sheet_id",
               "value": "COLE_AQUI_O_ID_DA_PLANILHA",
               "type": "string"
             },
             {
-              "id": "d7da70ae-598e-4870-843b-bf6a157494aa",
+              "id": "5940c429-1d20-4d92-bfe0-993796cbe56f",
               "name": "vaga_ativa",
               "value": "",
               "type": "string"
             },
             {
-              "id": "1d790a01-5c44-441a-85ff-0ca74ddcf9dc",
+              "id": "b2eb3f1b-6a2f-4a11-b9a6-c328c39716c8",
               "name": "nivel_ativo",
               "value": "",
               "type": "string"
             },
             {
-              "id": "3b6a4955-342b-4219-9ed5-988977e46a71",
+              "id": "0e9f1b19-1062-4239-aa09-313f15439865",
               "name": "notificar_numero",
               "value": "5554999251775",
               "type": "string"
@@ -59,7 +59,7 @@
         },
         "options": {}
       },
-      "id": "06776bea-02c2-4a06-a7cd-8a64ea7592fd",
+      "id": "b3d36dba-b4a5-4d54-a224-1f81c3e2cb56",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -84,7 +84,7 @@
         },
         "options": {}
       },
-      "id": "97386774-a6ad-444f-b45a-b49f224dd50f",
+      "id": "de86467f-af56-45d0-8e2d-a48244eb4639",
       "name": "Ler contatos",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -97,7 +97,7 @@
       "parameters": {
         "jsCode": "// Resumo desde o último relatório (guardado em static data).\nconst cfg = $('Config').first().json;\nconst rows = $input.all().map(i => i.json);\nconst sd = $getWorkflowStaticData('global');\nconst agora = new Date();\nlet desde = sd.ultimo_resumo ? new Date(sd.ultimo_resumo) : new Date(agora.getTime() - 24 * 3600 * 1000);\nconst apos = iso => iso && new Date(iso) > desde;\nconst norm = s => String(s ?? '').trim().toLowerCase();\nconst st = r => norm(r.status);\n\nconst enviados = rows.filter(r => apos(r.ultimo_envio_iso)).length;\nconst respostas = rows.filter(r => apos(r.ultima_resposta_iso)).length;\nconst qualificados = rows.filter(r => st(r) === 'qualificado' && apos(r.atualizado_em));\nconst descartados = rows.filter(r => ['não qualificado', 'nao qualificado', 'sem interesse'].includes(st(r)) && apos(r.atualizado_em)).length;\nconst remocoes = rows.filter(r => st(r) === 'não contatar' && apos(r.atualizado_em)).length;\nconst revisao = rows.filter(r => st(r) === 'revisão manual').length;\nconst emQualificacao = rows.filter(r => st(r) === 'em qualificação').length;\nconst pendentes = rows.filter(r => ['', 'não enviado', 'nao enviado'].includes(st(r))).length;\n\nconst f = d => new Date(d.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');\nconst linhas = [\n  `Resumo do recrutamento (${f(desde)} até ${f(agora)})`,\n  `Vaga ativa: ${cfg.vaga_ativa || '-'}${cfg.nivel_ativo ? ' (' + cfg.nivel_ativo + ')' : ''}`,\n  '',\n  `Mensagens enviadas: ${enviados}`,\n  `Respostas recebidas: ${respostas}`,\n  `Em qualificação agora: ${emQualificacao}`,\n  `Qualificados: ${qualificados.length}${qualificados.length ? ' (' + qualificados.map(r => r.nome).join(', ') + ')' : ''}`,\n  `Descartados (não qualificado / sem interesse): ${descartados}`,\n  `Pedidos de remoção: ${remocoes}`,\n  `Aguardando revisão manual: ${revisao}`,\n  `Contatos ainda não abordados: ${pendentes}`\n];\nsd.ultimo_resumo = agora.toISOString();\nreturn [{ json: { number: cfg.notificar_numero, text: linhas.join('\\n') } }];\n"
       },
-      "id": "f5b25591-62e3-43d5-89b2-02e61089e40d",
+      "id": "e487edf6-9003-49a0-a3f1-2d2904182319",
       "name": "Montar resumo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -119,7 +119,7 @@
           "timeout": 30000
         }
       },
-      "id": "840433d9-5a35-47c0-834a-824b521427f6",
+      "id": "777fdfd0-8148-4c3a-a139-ad7b49645207",
       "name": "Enviar resumo ao Rafael",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
