@@ -196,7 +196,7 @@
         300
       ],
       "parameters": {
-        "jsCode": "const falhou = $input.all().some(i => i.json.error || i.json.status === 'Failed' || Number(i.json.code) >= 400);\nreturn falhou ? [] : [{ json: { ok: true } }];"
+        "jsCode": "const itens = $input.all();\nconst erros = itens.filter(i => i.json.error || i.json.status === 'Failed' || Number(i.json.code) >= 400);\nif (erros.length === 0) return [{ json: { ok: true } }];\n// Número sem WhatsApp no primeiro contato: marca a linha e a fila segue para o próximo contato.\nconst semWhats = erros.every(i => /not on whatsapp/i.test(JSON.stringify(i.json.error || i.json.message || '')));\nconst tipo = $('Escolher próximo envio').first().json.tipo;\nif (semWhats && tipo === 'primeiro') return [{ json: { ok: false, sem_whatsapp: true } }];\nreturn [];"
       }
     },
     {
@@ -330,11 +330,11 @@
           "mappingMode": "defineBelow",
           "value": {
             "row_number": "={{ $('Escolher próximo envio').first().json.campos.row_number }}",
-            "status": "={{ $('Escolher próximo envio').first().json.campos.status }}",
-            "followups_enviados": "={{ $('Escolher próximo envio').first().json.campos.followups_enviados }}",
-            "primeiro_envio_iso": "={{ $('Escolher próximo envio').first().json.campos.primeiro_envio_iso }}",
-            "ultimo_envio_iso": "={{ $('Escolher próximo envio').first().json.campos.ultimo_envio_iso }}",
-            "historico": "={{ $('Escolher próximo envio').first().json.campos.historico }}",
+            "status": "={{ $json.sem_whatsapp ? 'número sem WhatsApp' : $('Escolher próximo envio').first().json.campos.status }}",
+            "followups_enviados": "={{ $json.sem_whatsapp ? '' : $('Escolher próximo envio').first().json.campos.followups_enviados }}",
+            "primeiro_envio_iso": "={{ $json.sem_whatsapp ? '' : $('Escolher próximo envio').first().json.campos.primeiro_envio_iso }}",
+            "ultimo_envio_iso": "={{ $json.sem_whatsapp ? '' : $('Escolher próximo envio').first().json.campos.ultimo_envio_iso }}",
+            "historico": "={{ $json.sem_whatsapp ? '' : $('Escolher próximo envio').first().json.campos.historico }}",
             "atualizado_em": "={{ $('Escolher próximo envio').first().json.campos.atualizado_em }}"
           },
           "matchingColumns": [

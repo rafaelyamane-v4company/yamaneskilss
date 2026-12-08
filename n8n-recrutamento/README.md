@@ -49,6 +49,7 @@ curl -X POST "https://v4fonta26uazapicom.uazapi.com/webhook" \
 
 ## Regras embutidas
 - Disparos novos: seg-sex, 9h às 17h50 (horário de Brasília), 1 a cada 10 min + espera aleatória de até 90 s.
+- Número sem WhatsApp (erro "not on WhatsApp" da UAZAPI) no primeiro contato: a linha recebe o status "número sem WhatsApp" e a fila segue para o próximo contato. Outros erros de envio não gravam nada e o contato é tentado de novo no ciclo seguinte.
 - Até 2 follow-ups (2 e 5 dias após o primeiro contato) para quem não respondeu.
 - Respostas a candidatos entre 7h e 22h; fora disso aguardam até as 7h.
 - "SAIR" (ou equivalente) encerra os contatos, confirma e marca "não contatar".
