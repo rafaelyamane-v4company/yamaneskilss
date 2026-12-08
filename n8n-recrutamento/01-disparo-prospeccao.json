@@ -12,7 +12,7 @@
           ]
         }
       },
-      "id": "9c51536e-14e9-4272-8c99-444fefbe980e",
+      "id": "9ef898f7-9d0d-4718-9ba2-993f01c327bb",
       "name": "A cada 10 min (seg-sex 9h-17h50)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -26,43 +26,43 @@
         "assignments": {
           "assignments": [
             {
-              "id": "2e04064e-1444-4c94-9ce7-4e6695e98f82",
+              "id": "d9cb561f-62f8-454b-b6e5-cbf77ea599f3",
               "name": "server_url",
               "value": "https://v4fonta26uazapicom.uazapi.com",
               "type": "string"
             },
             {
-              "id": "126a3147-0862-4b30-86c1-86237ac5afba",
+              "id": "41a76053-529e-41d8-878c-21acb9aa0ac3",
               "name": "sheet_id",
               "value": "COLE_AQUI_O_ID_DA_PLANILHA",
               "type": "string"
             },
             {
-              "id": "c8869363-82c0-4fc6-b7ed-fb50954f18f7",
+              "id": "6a93b553-396e-4f36-9c62-8177639044a7",
               "name": "ativo",
               "value": false,
               "type": "boolean"
             },
             {
-              "id": "e7c81241-048a-40ce-a976-8bee55904648",
+              "id": "b2486618-1a4a-496b-90d8-57001a837e44",
               "name": "vaga_ativa",
               "value": "",
               "type": "string"
             },
             {
-              "id": "c89682d1-b5dd-4665-9db9-f2261734825f",
+              "id": "4eb91000-6467-4897-858d-16b6f2274b48",
               "name": "nivel_ativo",
               "value": "",
               "type": "string"
             },
             {
-              "id": "aee97512-93b0-4357-9801-0d0ef18e4c94",
+              "id": "1d6d6e8b-8f8a-400c-8a15-e4cc9a1725eb",
               "name": "limite_diario",
               "value": 12,
               "type": "number"
             },
             {
-              "id": "1060367e-cad9-48c8-8d73-41ead8f5be6d",
+              "id": "06246cf3-f805-408b-b0f9-68e083c1e938",
               "name": "intervalo_mensagens_s",
               "value": 10,
               "type": "number"
@@ -71,7 +71,7 @@
         },
         "options": {}
       },
-      "id": "277c7f10-0c27-42ef-82ab-cf67369ce2e2",
+      "id": "611a5b02-5c8c-4b63-bd69-d4008672df61",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -90,7 +90,7 @@
           },
           "conditions": [
             {
-              "id": "1b1ee720-9ef6-4472-8b24-c415dc2bcdbd",
+              "id": "dcd271d4-e14f-4278-8f87-4ada25b197d8",
               "leftValue": "={{ $json.ativo === true && String($json.vaga_ativa).trim() !== '' }}",
               "rightValue": "",
               "operator": {
@@ -104,7 +104,7 @@
         },
         "options": {}
       },
-      "id": "6b78d3ea-565a-42d8-bd3a-cf9c9bbf91a9",
+      "id": "22cc48bb-18ea-47ad-9a81-0761bd32b0d6",
       "name": "Disparo ligado e vaga definida?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -129,7 +129,7 @@
         },
         "options": {}
       },
-      "id": "c9ed1abc-1289-4616-a9b4-31db683a691d",
+      "id": "9957bfc0-e450-40a2-b593-1c87c1f233c1",
       "name": "Ler contatos",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -140,9 +140,9 @@
     },
     {
       "parameters": {
-        "jsCode": "// Escolhe UM envio por execução: follow-up vencido (prioridade) ou novo contato.\nconst cfg = $('Config').first().json;\nconst rows = $input.all().map(i => i.json);\nconst norm = s => String(s ?? '').trim().toLowerCase();\nconst brtDay = iso => iso ? new Date(new Date(iso).getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10) : '';\nconst nowIso = new Date().toISOString();\nconst today = brtDay(nowIso);\nconst limite = Number(cfg.limite_diario) || 12;\n\n// Limite diário (envios de hoje, horário de Brasília)\nconst enviadosHoje = rows.filter(r => brtDay(r.ultimo_envio_iso) === today).length;\nif (enviadosHoje >= limite) return [];\n\nconst tipoDaVaga = v => /bdr|sdr/.test(norm(v)) ? 'bdr' : /gestor|projeto/.test(norm(v)) ? 'gestor' : null;\nconst tipoVaga = tipoDaVaga(cfg.vaga_ativa);\nif (!tipoVaga) throw new Error('vaga_ativa inválida: use \"BDR\" ou \"Gestor de Projetos\".');\nconst nivelAtivo = norm(cfg.nivel_ativo);\n\nfunction normPhone(raw) {\n  let d = String(raw ?? '').replace(/\\D/g, '').replace(/^0+/, '');\n  if (d.length === 10 || d.length === 11) d = '55' + d;\n  return (d.length === 12 || d.length === 13) && d.startsWith('55') ? d : null;\n}\nconst daysSince = iso => (Date.now() - new Date(iso).getTime()) / 86400000;\n\nconst elegivel = r =>\n  tipoDaVaga(r.vaga) === tipoVaga &&\n  (!nivelAtivo || !norm(r.nivel) || norm(r.nivel) === nivelAtivo) &&\n  normPhone(r.telefone);\n\nconst followups = rows\n  .filter(r => elegivel(r) && norm(r.status) === 'enviado' && r.primeiro_envio_iso)\n  .filter(r => {\n    const n = Number(r.followups_enviados) || 0;\n    const d = daysSince(r.primeiro_envio_iso);\n    return (n === 0 && d >= 2) || (n === 1 && d >= 5);\n  })\n  .sort((a, b) => new Date(a.primeiro_envio_iso) - new Date(b.primeiro_envio_iso));\n\nconst novos = rows.filter(r => elegivel(r) && ['', 'não enviado', 'nao enviado'].includes(norm(r.status)));\n\nconst alvo = followups[0] || novos[0];\nif (!alvo) return [];\n\nconst tipo = followups[0] ? ((Number(alvo.followups_enviados) || 0) === 0 ? 'fu1' : 'fu2') : 'primeiro';\nconst p = String(alvo.nome ?? '').trim().split(/\\s+/)[0] || '';\nconst nome = p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';\nconst vagaTxt = tipoVaga === 'bdr' ? 'BDR/SDR' : 'Gestor de Projetos';\nconst saud = Math.random() < 0.7 ? 'Olá' : 'Oi';\nconst virg = nome ? `, ${nome}` : '';\nconst nivelTxt = (alvo.nivel || cfg.nivel_ativo) ? ' ' + String(alvo.nivel || cfg.nivel_ativo).trim() : '';\n\nconst T = {\n  bdr: {\n    primeiro: [\n      `${saud}${virg}, tudo bem? Sou o assistente do Rafael, recrutador na V4 Company Fontanella & Co, aqui em Caxias do Sul.`,\n      `A V4 Company é uma empresa de marketing e vendas que ajuda negócios a crescerem com estratégia, tráfego pago e processos comerciais.`,\n      `Estamos com uma oportunidade para BDR${nivelTxt} no nosso time de Pré-Vendas.`,\n      `Você faria a prospecção de empresas, qualificaria os contatos e agendaria reuniões para o nosso time de vendas.`,\n      `Estou entrando em contato porque você demonstrou interesse na vaga, e queremos confirmar se você ainda quer participar do processo.`,\n      `Podemos conversar rapidamente por aqui? Se preferir não receber mensagens, é só responder SAIR.`\n    ],\n    fu1: [\n      `Olá${virg}! Passando para saber se você teve a chance de ver a minha mensagem sobre a vaga de BDR/SDR na V4 Company Fontanella & Co.`,\n      `É uma posição presencial em Caxias do Sul, com plano de carreira estruturado. Podemos conversar por aqui?`\n    ],\n    fu2: [\n      `Olá${virg}, tudo bem? Esta é minha última mensagem sobre a vaga de BDR/SDR na V4 Company Fontanella & Co.`,\n      `Se houver interesse agora ou no futuro, é só me responder. Agradeço a atenção e desejo sucesso na sua trajetória!`\n    ]\n  },\n  gestor: {\n    primeiro: [\n      `${saud}${virg}, tudo bem? Sou o assistente do Rafael, recrutador na V4 Company Fontanella & Co, aqui em Caxias do Sul.`,\n      `Estamos buscando um(a) Gestor(a) de Projetos para cuidar do sucesso dos nossos clientes e da execução das nossas squads, e o seu perfil chamou a nossa atenção.`,\n      `Faz sentido conversarmos rapidamente por aqui? Se preferir não receber mensagens, é só responder SAIR.`\n    ],\n    fu1: [\n      `Olá${virg}! Passando para saber se você viu a minha mensagem sobre a vaga de Gestor de Projetos na V4 Company Fontanella & Co.`,\n      `É uma posição presencial em Caxias do Sul, com trilha de desenvolvimento e plano de carreira. Podemos conversar por aqui?`\n    ],\n    fu2: [\n      `Olá${virg}, tudo bem? Esta é minha última mensagem sobre a vaga de Gestor de Projetos na V4 Company Fontanella & Co.`,\n      `Se houver interesse agora ou no futuro, é só me responder. Agradeço a atenção e desejo sucesso na sua trajetória!`\n    ]\n  }\n};\nconst bruto = T[tipoVaga][tipo];\nconst parts = Array.isArray(bruto) ? bruto : [bruto];\nconst text = parts.join('\\n\\n');\n\nlet hist = [];\ntry { hist = JSON.parse(alvo.historico || '[]'); } catch (e) { hist = []; }\nhist.push({ r: 'assistant', t: text, at: nowIso, tipo });\n\nconst campos = {\n  row_number: alvo.row_number,\n  status: 'enviado',\n  followups_enviados: tipo === 'primeiro' ? 0 : (Number(alvo.followups_enviados) || 0) + 1,\n  primeiro_envio_iso: tipo === 'primeiro' ? nowIso : alvo.primeiro_envio_iso,\n  ultimo_envio_iso: nowIso,\n  historico: JSON.stringify(hist),\n  atualizado_em: nowIso\n};\n\nreturn [{ json: {\n  row_number: alvo.row_number,\n  number: normPhone(alvo.telefone),\n  nome, vaga: vagaTxt, tipo, text, parts,\n  track_id: `lead-${alvo.row_number}-${tipo}`,\n  delay_ms: 2000 + Math.floor(Math.random() * 4000),\n  espera_s: Math.floor(Math.random() * 90),\n  campos\n} }];\n"
+        "jsCode": "// Escolhe UM envio por execução: follow-up vencido (prioridade) ou novo contato.\nconst cfg = $('Config').first().json;\nconst rows = $input.all().map(i => i.json);\nconst norm = s => String(s ?? '').trim().toLowerCase();\nconst brtDay = iso => iso ? new Date(new Date(iso).getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10) : '';\nconst nowIso = new Date().toISOString();\nconst today = brtDay(nowIso);\nconst limite = Number(cfg.limite_diario) || 12;\n\n// Limite diário (envios de hoje, horário de Brasília)\nconst enviadosHoje = rows.filter(r => brtDay(r.ultimo_envio_iso) === today).length;\nif (enviadosHoje >= limite) return [];\n\nconst tipoDaVaga = v => /bdr|sdr/.test(norm(v)) ? 'bdr' : /gestor|projeto/.test(norm(v)) ? 'gestor' : null;\nconst tipoVaga = tipoDaVaga(cfg.vaga_ativa);\nif (!tipoVaga) throw new Error('vaga_ativa inválida: use \"BDR\" ou \"Gestor de Projetos\".');\nconst nivelAtivo = norm(cfg.nivel_ativo);\n\nfunction normPhone(raw) {\n  let d = String(raw ?? '').replace(/\\D/g, '').replace(/^0+/, '');\n  if (d.length === 10 || d.length === 11) d = '55' + d;\n  return (d.length === 12 || d.length === 13) && d.startsWith('55') ? d : null;\n}\nconst daysSince = iso => (Date.now() - new Date(iso).getTime()) / 86400000;\n\nconst elegivel = r =>\n  String(r.nome ?? '').trim() !== '' &&   // linhas sem nome são ignoradas\n  tipoDaVaga(r.vaga) === tipoVaga &&\n  (!nivelAtivo || !norm(r.nivel) || norm(r.nivel) === nivelAtivo) &&\n  normPhone(r.telefone);\n\nconst followups = rows\n  .filter(r => elegivel(r) && norm(r.status) === 'enviado' && r.primeiro_envio_iso)\n  .filter(r => {\n    const n = Number(r.followups_enviados) || 0;\n    const d = daysSince(r.primeiro_envio_iso);\n    return (n === 0 && d >= 2) || (n === 1 && d >= 5);\n  })\n  .sort((a, b) => new Date(a.primeiro_envio_iso) - new Date(b.primeiro_envio_iso));\n\nconst novos = rows.filter(r => elegivel(r) && ['', 'não enviado', 'nao enviado'].includes(norm(r.status)));\n\nconst alvo = followups[0] || novos[0];\nif (!alvo) return [];\n\nconst tipo = followups[0] ? ((Number(alvo.followups_enviados) || 0) === 0 ? 'fu1' : 'fu2') : 'primeiro';\nconst p = String(alvo.nome ?? '').trim().split(/\\s+/)[0] || '';\nconst nome = p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';\nconst vagaTxt = tipoVaga === 'bdr' ? 'BDR/SDR' : 'Gestor de Projetos';\nconst saud = Math.random() < 0.7 ? 'Olá' : 'Oi';\nconst virg = nome ? `, ${nome}` : '';\nconst nivelTxt = (alvo.nivel || cfg.nivel_ativo) ? ' ' + String(alvo.nivel || cfg.nivel_ativo).trim() : '';\n\nconst T = {\n  bdr: {\n    primeiro: [\n      `${saud}${virg}, tudo bem? Sou o assistente do Rafael, recrutador na V4 Company Fontanella & Co, aqui em Caxias do Sul.`,\n      `A V4 Company é uma empresa de marketing e vendas que ajuda negócios a crescerem com estratégia, tráfego pago e processos comerciais.`,\n      `Estamos com uma oportunidade para BDR${nivelTxt} no nosso time de Pré-Vendas.`,\n      `Você faria a prospecção de empresas, qualificaria os contatos e agendaria reuniões para o nosso time de vendas.`,\n      `Estou entrando em contato porque você demonstrou interesse na vaga, e queremos confirmar se você ainda quer participar do processo.`,\n      `Podemos conversar rapidamente por aqui? Se preferir não receber mensagens, é só responder SAIR.`\n    ],\n    fu1: [\n      `Olá${virg}! Passando para saber se você teve a chance de ver a minha mensagem sobre a vaga de BDR/SDR na V4 Company Fontanella & Co.`,\n      `É uma posição presencial em Caxias do Sul, com plano de carreira estruturado. Podemos conversar por aqui?`\n    ],\n    fu2: [\n      `Olá${virg}, tudo bem? Esta é minha última mensagem sobre a vaga de BDR/SDR na V4 Company Fontanella & Co.`,\n      `Se houver interesse agora ou no futuro, é só me responder. Agradeço a atenção e desejo sucesso na sua trajetória!`\n    ]\n  },\n  gestor: {\n    primeiro: [\n      `${saud}${virg}, tudo bem? Sou o assistente do Rafael, recrutador na V4 Company Fontanella & Co, aqui em Caxias do Sul.`,\n      `Estamos buscando um(a) Gestor(a) de Projetos para cuidar do sucesso dos nossos clientes e da execução das nossas squads, e o seu perfil chamou a nossa atenção.`,\n      `Faz sentido conversarmos rapidamente por aqui? Se preferir não receber mensagens, é só responder SAIR.`\n    ],\n    fu1: [\n      `Olá${virg}! Passando para saber se você viu a minha mensagem sobre a vaga de Gestor de Projetos na V4 Company Fontanella & Co.`,\n      `É uma posição presencial em Caxias do Sul, com trilha de desenvolvimento e plano de carreira. Podemos conversar por aqui?`\n    ],\n    fu2: [\n      `Olá${virg}, tudo bem? Esta é minha última mensagem sobre a vaga de Gestor de Projetos na V4 Company Fontanella & Co.`,\n      `Se houver interesse agora ou no futuro, é só me responder. Agradeço a atenção e desejo sucesso na sua trajetória!`\n    ]\n  }\n};\nconst bruto = T[tipoVaga][tipo];\nconst parts = Array.isArray(bruto) ? bruto : [bruto];\nconst text = parts.join('\\n\\n');\n\nlet hist = [];\ntry { hist = JSON.parse(alvo.historico || '[]'); } catch (e) { hist = []; }\nhist.push({ r: 'assistant', t: text, at: nowIso, tipo });\n\nconst campos = {\n  row_number: alvo.row_number,\n  status: 'enviado',\n  followups_enviados: tipo === 'primeiro' ? 0 : (Number(alvo.followups_enviados) || 0) + 1,\n  primeiro_envio_iso: tipo === 'primeiro' ? nowIso : alvo.primeiro_envio_iso,\n  ultimo_envio_iso: nowIso,\n  historico: JSON.stringify(hist),\n  atualizado_em: nowIso\n};\n\nreturn [{ json: {\n  row_number: alvo.row_number,\n  number: normPhone(alvo.telefone),\n  nome, vaga: vagaTxt, tipo, text, parts,\n  track_id: `lead-${alvo.row_number}-${tipo}`,\n  delay_ms: 2000 + Math.floor(Math.random() * 4000),\n  espera_s: Math.floor(Math.random() * 90),\n  campos\n} }];\n"
       },
-      "id": "56f1492e-3f86-4acc-b760-a24a8c1c0edd",
+      "id": "1ec5089a-9e86-4f15-8b77-4cbc175cd1bf",
       "name": "Escolher próximo envio",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -157,7 +157,7 @@
         "amount": "={{ $('Escolher próximo envio').first().json.espera_s }}",
         "unit": "seconds"
       },
-      "id": "e350717c-c4ab-42ca-81a9-7aebbd314d61",
+      "id": "4879a51b-bc3a-4577-b7d9-aa634c0910e8",
       "name": "Espera aleatória (0-90 s)",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -165,13 +165,13 @@
         1100,
         300
       ],
-      "webhookId": "8e138004-41a8-4706-a82c-47d9e2e8c3d5"
+      "webhookId": "a1286e99-4ee7-4afa-8c34-eadea4d8f3b2"
     },
     {
       "parameters": {
         "jsCode": "// Uma mensagem por item. typing_s = tempo de \"digitando...\" (pela extensão do texto);\n// pause_s = espera depois do envio, para fechar o intervalo configurado entre uma mensagem e outra.\nconst gap = Number($('Config').first().json.intervalo_mensagens_s) || 10;\nconst c = $('Escolher próximo envio').first().json;\nconst ult = c.parts.length - 1;\nreturn c.parts.map((t, i) => {\n  const typing_s = Math.round(Math.min(6, Math.max(2, 1.5 + t.length * 0.04)));\n  const pause_s = i === ult ? 1 : Math.max(1, gap - typing_s);\n  return { json: { number: c.number, text: t, track_id: `${c.track_id}-${i + 1}`, typing_s, pause_s } };\n});\n"
       },
-      "id": "bd05d292-622b-4565-bdb5-941553d03ebe",
+      "id": "1256155b-3fcd-493c-af99-51f83438740b",
       "name": "Dividir em mensagens",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -184,7 +184,7 @@
       "parameters": {
         "jsCode": "const falhou = $input.all().some(i => i.json.error || i.json.status === 'Failed' || Number(i.json.code) >= 400);\nreturn falhou ? [] : [{ json: { ok: true } }];"
       },
-      "id": "d6ea2c9b-294d-4605-ad1c-88ddbcb96673",
+      "id": "a8ce1a0b-fa6d-4cd9-a5df-6d1b688fc2a5",
       "name": "Conferir envio",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -198,7 +198,7 @@
         "batchSize": 1,
         "options": {}
       },
-      "id": "a38e8774-b481-483d-b079-3bb48edfc653",
+      "id": "b058b9e6-6ec1-48de-b7e9-adf5953edfb1",
       "name": "Enviar em sequência (loop)",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
@@ -220,7 +220,7 @@
           "timeout": 20000
         }
       },
-      "id": "412d3134-0b78-4dd3-8ecb-f30859ee486b",
+      "id": "950d5560-89a1-4a88-a912-60241636ace1",
       "name": "Mostrar digitando (UAZAPI)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -236,7 +236,7 @@
         "amount": "={{ $('Enviar em sequência (loop)').item.json.typing_s }}",
         "unit": "seconds"
       },
-      "id": "d1fee3f4-8990-44fb-aa47-e6dfd958d6db",
+      "id": "c5095971-4820-4c90-8846-1c67c7b27c0e",
       "name": "Aguardar digitação",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -244,7 +244,7 @@
         1980,
         440
       ],
-      "webhookId": "288b3d7f-5977-477b-9ba5-cdef26cc2c17"
+      "webhookId": "38c1b8e0-77c8-469a-bab5-88f4427c1a78"
     },
     {
       "parameters": {
@@ -259,7 +259,7 @@
           "timeout": 30000
         }
       },
-      "id": "1a272724-ef88-43e2-a43b-ea8966a92417",
+      "id": "29ec6607-1447-468b-9997-654681c2ee93",
       "name": "Enviar mensagem (UAZAPI)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -275,7 +275,7 @@
         "amount": "={{ $('Enviar em sequência (loop)').item.json.pause_s }}",
         "unit": "seconds"
       },
-      "id": "3d9c4b5c-ed6c-4547-b17d-af715966f8c9",
+      "id": "7cca9ff8-d72d-45cb-ad7a-dc700b7dc4ef",
       "name": "Aguardar intervalo entre mensagens",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -283,7 +283,7 @@
         2420,
         440
       ],
-      "webhookId": "ad5dae49-d1cd-4c03-a5b3-f47656a2ac4d"
+      "webhookId": "bbd8f95c-6c24-4351-9571-ceca13ba114b"
     },
     {
       "parameters": {
@@ -319,7 +319,7 @@
         },
         "options": {}
       },
-      "id": "87c65194-c3be-4db1-bac3-4a713592a3dd",
+      "id": "872d0af0-bb49-4a65-b22f-25f21c533c13",
       "name": "Registrar envio na planilha",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
