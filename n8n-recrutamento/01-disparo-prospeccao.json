@@ -12,7 +12,7 @@
           ]
         }
       },
-      "id": "e66352a3-df97-4f0e-a5e0-28de15d77ecb",
+      "id": "b1b550eb-4229-4da1-ba2a-6b4f73841f89",
       "name": "A cada 10 min (seg-sex 9h-17h50)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -26,46 +26,52 @@
         "assignments": {
           "assignments": [
             {
-              "id": "b4629cfc-2b17-4e36-aed4-5fc2c5462ae8",
+              "id": "03477dd8-6667-4524-9fdf-58ab7805236e",
               "name": "server_url",
               "value": "https://v4fonta26uazapicom.uazapi.com",
               "type": "string"
             },
             {
-              "id": "ba666bee-26d0-4b5c-8b77-536974ebf6b8",
+              "id": "bf60ef15-3c81-4916-be31-5f042207ee1d",
               "name": "sheet_id",
               "value": "COLE_AQUI_O_ID_DA_PLANILHA",
               "type": "string"
             },
             {
-              "id": "8de3d71f-573e-4235-83d1-f26d6292718b",
+              "id": "5f139ac1-d03a-445f-875f-a1aa46ca3162",
               "name": "ativo",
               "value": false,
               "type": "boolean"
             },
             {
-              "id": "4a24e21a-6dab-4719-ae08-ebd3f8391092",
+              "id": "5c5ca072-1c12-42ee-9fac-50ed33770fa4",
               "name": "vaga_ativa",
               "value": "",
               "type": "string"
             },
             {
-              "id": "40b9993a-4404-4ede-aa8a-b18501cbf718",
+              "id": "0e71339e-6b48-43ba-83b9-c1372faf4619",
               "name": "nivel_ativo",
               "value": "",
               "type": "string"
             },
             {
-              "id": "e4e16883-fdb4-43ae-ac16-908d99005daa",
+              "id": "0bbcc405-54be-484a-8c9b-7f7948d93428",
               "name": "limite_diario",
               "value": 12,
+              "type": "number"
+            },
+            {
+              "id": "ff20164d-843b-4694-8854-a84309200ab9",
+              "name": "intervalo_mensagens_s",
+              "value": 10,
               "type": "number"
             }
           ]
         },
         "options": {}
       },
-      "id": "7771002d-cf21-40b4-82b9-0bed1479855a",
+      "id": "d0b885a7-9d92-4ca6-b280-61eaaf72738c",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -84,7 +90,7 @@
           },
           "conditions": [
             {
-              "id": "5e8b3b08-3000-496e-aebb-ed398f09ae84",
+              "id": "e20b5357-1d95-45b1-98c8-841289721374",
               "leftValue": "={{ $json.ativo === true && String($json.vaga_ativa).trim() !== '' }}",
               "rightValue": "",
               "operator": {
@@ -98,7 +104,7 @@
         },
         "options": {}
       },
-      "id": "9f7f8569-c2ac-4714-90da-44960e48541c",
+      "id": "5c663e7d-6d0f-4f7d-a96d-85e649debf09",
       "name": "Disparo ligado e vaga definida?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -123,7 +129,7 @@
         },
         "options": {}
       },
-      "id": "b49fd12f-c58b-4053-8845-6496b1e62242",
+      "id": "eabe3dfa-f025-4fa4-a790-37794a6a2b74",
       "name": "Ler contatos",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -136,7 +142,7 @@
       "parameters": {
         "jsCode": "// Escolhe UM envio por execução: follow-up vencido (prioridade) ou novo contato.\nconst cfg = $('Config').first().json;\nconst rows = $input.all().map(i => i.json);\nconst norm = s => String(s ?? '').trim().toLowerCase();\nconst brtDay = iso => iso ? new Date(new Date(iso).getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10) : '';\nconst nowIso = new Date().toISOString();\nconst today = brtDay(nowIso);\nconst limite = Number(cfg.limite_diario) || 12;\n\n// Limite diário (envios de hoje, horário de Brasília)\nconst enviadosHoje = rows.filter(r => brtDay(r.ultimo_envio_iso) === today).length;\nif (enviadosHoje >= limite) return [];\n\nconst tipoDaVaga = v => /bdr|sdr/.test(norm(v)) ? 'bdr' : /gestor|projeto/.test(norm(v)) ? 'gestor' : null;\nconst tipoVaga = tipoDaVaga(cfg.vaga_ativa);\nif (!tipoVaga) throw new Error('vaga_ativa inválida: use \"BDR\" ou \"Gestor de Projetos\".');\nconst nivelAtivo = norm(cfg.nivel_ativo);\n\nfunction normPhone(raw) {\n  let d = String(raw ?? '').replace(/\\D/g, '').replace(/^0+/, '');\n  if (d.length === 10 || d.length === 11) d = '55' + d;\n  return (d.length === 12 || d.length === 13) && d.startsWith('55') ? d : null;\n}\nconst daysSince = iso => (Date.now() - new Date(iso).getTime()) / 86400000;\n\nconst elegivel = r =>\n  tipoDaVaga(r.vaga) === tipoVaga &&\n  (!nivelAtivo || !norm(r.nivel) || norm(r.nivel) === nivelAtivo) &&\n  normPhone(r.telefone);\n\nconst followups = rows\n  .filter(r => elegivel(r) && norm(r.status) === 'enviado' && r.primeiro_envio_iso)\n  .filter(r => {\n    const n = Number(r.followups_enviados) || 0;\n    const d = daysSince(r.primeiro_envio_iso);\n    return (n === 0 && d >= 2) || (n === 1 && d >= 5);\n  })\n  .sort((a, b) => new Date(a.primeiro_envio_iso) - new Date(b.primeiro_envio_iso));\n\nconst novos = rows.filter(r => elegivel(r) && ['', 'não enviado', 'nao enviado'].includes(norm(r.status)));\n\nconst alvo = followups[0] || novos[0];\nif (!alvo) return [];\n\nconst tipo = followups[0] ? ((Number(alvo.followups_enviados) || 0) === 0 ? 'fu1' : 'fu2') : 'primeiro';\nconst p = String(alvo.nome ?? '').trim().split(/\\s+/)[0] || '';\nconst nome = p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';\nconst vagaTxt = tipoVaga === 'bdr' ? 'BDR/SDR' : 'Gestor de Projetos';\nconst saud = Math.random() < 0.7 ? 'Olá' : 'Oi';\nconst virg = nome ? `, ${nome}` : '';\nconst nivelTxt = (alvo.nivel || cfg.nivel_ativo) ? ' ' + String(alvo.nivel || cfg.nivel_ativo).trim() : '';\n\nconst T = {\n  bdr: {\n    primeiro: [\n      `${saud}${virg}, tudo bem? Sou o assistente do Rafael, recrutador na V4 Company Fontanella & Co, aqui em Caxias do Sul.`,\n      `A V4 Company é uma empresa de marketing e vendas que ajuda negócios a crescerem com estratégia, tráfego pago e processos comerciais.`,\n      `Estamos com uma oportunidade para BDR${nivelTxt} no nosso time de Pré-Vendas.`,\n      `Você faria a prospecção de empresas, qualificaria os contatos e agendaria reuniões para o nosso time de vendas.`,\n      `Estou entrando em contato porque você demonstrou interesse na vaga, e queremos confirmar se você ainda quer participar do processo.`,\n      `Podemos conversar rapidamente por aqui? Se preferir não receber mensagens, é só responder SAIR.`\n    ],\n    fu1: [\n      `Olá${virg}! Passando para saber se você teve a chance de ver a minha mensagem sobre a vaga de BDR/SDR na V4 Company Fontanella & Co.`,\n      `É uma posição presencial em Caxias do Sul, com plano de carreira estruturado. Podemos conversar por aqui?`\n    ],\n    fu2: [\n      `Olá${virg}, tudo bem? Esta é minha última mensagem sobre a vaga de BDR/SDR na V4 Company Fontanella & Co.`,\n      `Se houver interesse agora ou no futuro, é só me responder. Agradeço a atenção e desejo sucesso na sua trajetória!`\n    ]\n  },\n  gestor: {\n    primeiro: [\n      `${saud}${virg}, tudo bem? Sou o assistente do Rafael, recrutador na V4 Company Fontanella & Co, aqui em Caxias do Sul.`,\n      `Estamos buscando um(a) Gestor(a) de Projetos para cuidar do sucesso dos nossos clientes e da execução das nossas squads, e o seu perfil chamou a nossa atenção.`,\n      `Faz sentido conversarmos rapidamente por aqui? Se preferir não receber mensagens, é só responder SAIR.`\n    ],\n    fu1: [\n      `Olá${virg}! Passando para saber se você viu a minha mensagem sobre a vaga de Gestor de Projetos na V4 Company Fontanella & Co.`,\n      `É uma posição presencial em Caxias do Sul, com trilha de desenvolvimento e plano de carreira. Podemos conversar por aqui?`\n    ],\n    fu2: [\n      `Olá${virg}, tudo bem? Esta é minha última mensagem sobre a vaga de Gestor de Projetos na V4 Company Fontanella & Co.`,\n      `Se houver interesse agora ou no futuro, é só me responder. Agradeço a atenção e desejo sucesso na sua trajetória!`\n    ]\n  }\n};\nconst bruto = T[tipoVaga][tipo];\nconst parts = Array.isArray(bruto) ? bruto : [bruto];\nconst text = parts.join('\\n\\n');\n\nlet hist = [];\ntry { hist = JSON.parse(alvo.historico || '[]'); } catch (e) { hist = []; }\nhist.push({ r: 'assistant', t: text, at: nowIso, tipo });\n\nconst campos = {\n  row_number: alvo.row_number,\n  status: 'enviado',\n  followups_enviados: tipo === 'primeiro' ? 0 : (Number(alvo.followups_enviados) || 0) + 1,\n  primeiro_envio_iso: tipo === 'primeiro' ? nowIso : alvo.primeiro_envio_iso,\n  ultimo_envio_iso: nowIso,\n  historico: JSON.stringify(hist),\n  atualizado_em: nowIso\n};\n\nreturn [{ json: {\n  row_number: alvo.row_number,\n  number: normPhone(alvo.telefone),\n  nome, vaga: vagaTxt, tipo, text, parts,\n  track_id: `lead-${alvo.row_number}-${tipo}`,\n  delay_ms: 2000 + Math.floor(Math.random() * 4000),\n  espera_s: Math.floor(Math.random() * 90),\n  campos\n} }];\n"
       },
-      "id": "c7adb981-7184-4a5d-af23-202bfc7a959e",
+      "id": "f32f9d55-848d-4335-90d1-3703f7abf6bb",
       "name": "Escolher próximo envio",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -151,7 +157,7 @@
         "amount": "={{ $('Escolher próximo envio').first().json.espera_s }}",
         "unit": "seconds"
       },
-      "id": "ae394571-8d28-4f82-9ea7-6c87ed2868c7",
+      "id": "658488b2-da0b-46bf-95f5-65702dec20f0",
       "name": "Espera aleatória (0-90 s)",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -159,13 +165,13 @@
         1100,
         300
       ],
-      "webhookId": "7fdfbae8-9992-44e6-b029-147298cadfb2"
+      "webhookId": "e72496ae-b15f-4e0f-8d8b-f84c917b6a97"
     },
     {
       "parameters": {
-        "jsCode": "// Uma mensagem por parte; o HTTP Request envia em sequência com intervalo.\nconst c = $('Escolher próximo envio').first().json;\nreturn c.parts.map((t, i) => ({ json: {\n  number: c.number, text: t,\n  track_id: `${c.track_id}-${i + 1}`,\n  delay_ms: Math.min(7000, 1500 + t.length * 30)\n} }));\n"
+        "jsCode": "// Uma mensagem por item. typing_s = tempo de \"digitando...\" (pela extensão do texto);\n// pause_s = espera depois do envio, para fechar o intervalo configurado entre uma mensagem e outra.\nconst gap = Number($('Config').first().json.intervalo_mensagens_s) || 10;\nconst c = $('Escolher próximo envio').first().json;\nconst ult = c.parts.length - 1;\nreturn c.parts.map((t, i) => {\n  const typing_s = Math.round(Math.min(6, Math.max(2, 1.5 + t.length * 0.04)));\n  const pause_s = i === ult ? 1 : Math.max(1, gap - typing_s);\n  return { json: { number: c.number, text: t, track_id: `${c.track_id}-${i + 1}`, typing_s, pause_s } };\n});\n"
       },
-      "id": "73817b6f-7803-4c2e-869e-4bae093e3000",
+      "id": "f44aecb4-a501-49d1-bdcf-d693a04953ee",
       "name": "Dividir em mensagens",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -176,32 +182,108 @@
     },
     {
       "parameters": {
+        "jsCode": "const falhou = $input.all().some(i => i.json.error || i.json.status === 'Failed' || Number(i.json.code) >= 400);\nreturn falhou ? [] : [{ json: { ok: true } }];"
+      },
+      "id": "f2545f1c-a3c3-4862-b5ca-65576d3c5c12",
+      "name": "Conferir envio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "c9c4b092-3b60-4ae7-8815-2cde224909fb",
+      "name": "Enviar em sequência (loop)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.server_url }}/message/presence",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $json.number, presence: 'composing', delay: Math.round($json.typing_s * 1000) + 500 }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "e93a29a7-b659-4a1b-9ff8-4891b12a74dc",
+      "name": "Mostrar digitando (UAZAPI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        440
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $('Enviar em sequência (loop)').item.json.typing_s }}",
+        "unit": "seconds"
+      },
+      "id": "d7a9744d-4b41-4245-8aec-93489c111a06",
+      "name": "Aguardar digitação",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        440
+      ],
+      "webhookId": "a6b087be-a6a8-4d25-9530-d02dcec85bca"
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "={{ $('Config').first().json.server_url }}/send/text",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ number: $json.number, text: $json.text, delay: $json.delay_ms, readchat: true, track_source: 'recrutamento-n8n', track_id: $json.track_id }) }}",
+        "jsonBody": "={{ JSON.stringify({ number: $('Enviar em sequência (loop)').item.json.number, text: $('Enviar em sequência (loop)').item.json.text, readchat: true, track_source: 'recrutamento-n8n', track_id: $('Enviar em sequência (loop)').item.json.track_id }) }}",
         "options": {
-          "timeout": 30000,
-          "batching": {
-            "batch": {
-              "batchSize": 1,
-              "batchInterval": 6000
-            }
-          }
+          "timeout": 30000
         }
       },
-      "id": "8828af83-94df-4e86-8f96-bf022d945a29",
-      "name": "Enviar WhatsApp (UAZAPI)",
+      "id": "ff402c2c-d5f4-4677-b8f6-630030904a77",
+      "name": "Enviar mensagem (UAZAPI)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1540,
-        300
+        2200,
+        440
       ],
-      "onError": "continueErrorOutput"
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $('Enviar em sequência (loop)').item.json.pause_s }}",
+        "unit": "seconds"
+      },
+      "id": "80189d74-d01b-4086-8e48-2624e424689d",
+      "name": "Aguardar intervalo entre mensagens",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        440
+      ],
+      "webhookId": "021bdd50-cd6f-4e2b-972c-100f8367adbd"
     },
     {
       "parameters": {
@@ -237,29 +319,80 @@
         },
         "options": {}
       },
-      "id": "5c67ff88-71de-4bd6-91ce-45f9910f08f8",
+      "id": "306eea62-9b3f-484b-ac51-b174bd8cfb81",
       "name": "Registrar envio na planilha",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1760,
-        220
+        1980,
+        300
       ],
       "executeOnce": true
-    },
-    {
-      "parameters": {},
-      "id": "664928f3-6b9f-4fe2-bf26-e259df395bc0",
-      "name": "Falha no envio (planilha não alterada)",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "position": [
-        1760,
-        420
-      ]
     }
   ],
   "connections": {
+    "Enviar em sequência (loop)": {
+      "main": [
+        [
+          {
+            "node": "Conferir envio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mostrar digitando (UAZAPI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mostrar digitando (UAZAPI)": {
+      "main": [
+        [
+          {
+            "node": "Aguardar digitação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aguardar digitação": {
+      "main": [
+        [
+          {
+            "node": "Enviar mensagem (UAZAPI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar mensagem (UAZAPI)": {
+      "main": [
+        [
+          {
+            "node": "Aguardar intervalo entre mensagens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aguardar intervalo entre mensagens": {
+      "main": [
+        [
+          {
+            "node": "Enviar em sequência (loop)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "A cada 10 min (seg-sex 9h-17h50)": {
       "main": [
         [
@@ -330,25 +463,18 @@
       "main": [
         [
           {
-            "node": "Enviar WhatsApp (UAZAPI)",
+            "node": "Enviar em sequência (loop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Enviar WhatsApp (UAZAPI)": {
+    "Conferir envio": {
       "main": [
         [
           {
             "node": "Registrar envio na planilha",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Falha no envio (planilha não alterada)",
             "type": "main",
             "index": 0
           }
