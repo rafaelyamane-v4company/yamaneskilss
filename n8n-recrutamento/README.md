@@ -16,7 +16,7 @@ Copie o **ID da planilha** (trecho da URL entre `/d/` e `/edit`).
 ## 2. Credenciais no n8n
 - **Google Sheets OAuth2**: associar aos nós "Ler contatos", "Registrar envio...", "Atualizar planilha", "Marcar não contatar".
 - **Header Auth "UAZAPI token"**: nome do header `token`, valor = token da instância. Associar a todos os nós "Enviar..." / "Confirmar..." / "Avisar...".
-- **Header Auth "Anthropic API"**: nome do header `x-api-key`, valor = chave da Anthropic. Associar ao nó "Chamar IA (Anthropic)" (workflow 02).
+- **OpenAI API** (credencial nativa do n8n): associar ao nó "Chamar IA (OpenAI)" (workflow 02).
 
 Nunca grave tokens nos arquivos nem no chat.
 
@@ -24,7 +24,7 @@ Nunca grave tokens nos arquivos nem no chat.
 - `sheet_id`: ID da planilha.
 - Workflow 01: `ativo` (**false** por padrão: nada é enviado), `vaga_ativa` ("BDR" ou "Gestor de Projetos"), `nivel_ativo` (opcional), `limite_diario` (12).
 - Workflow 03: `vaga_ativa` e `nivel_ativo` só aparecem no cabeçalho do resumo.
-- Workflow 02: `modelo_ia` (padrão `claude-sonnet-5-5`) e `notificar_numero`.
+- Workflow 02: `modelo_ia` (padrão `gpt-4.1`) e `notificar_numero`.
 
 Antes de ligar o disparo, combine com o Rafael qual vaga, nível e base ativar.
 
