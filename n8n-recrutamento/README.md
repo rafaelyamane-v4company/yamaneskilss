@@ -5,7 +5,7 @@ Três workflows para importar no n8n (Workflows → Import from File).
 | Arquivo | O que faz |
 |---|---|
 | `01-disparo-prospeccao.json` | Seg-sex, a cada 10 min (9h às 17h50), envia **1** mensagem: follow-up vencido (2 e 5 dias) ou novo contato. Limite diário configurável (padrão 12). |
-| `02-recebimento-e-qualificacao.json` | Recebe as respostas pelo webhook da UAZAPI, a IA conduz a pré-qualificação, atualiza a planilha e avisa o Rafael (5554999251775) quando houver candidato qualificado. Trata o pedido de saída ("SAIR"). |
+| `02-recebimento-e-qualificacao.json` | Recebe as respostas pelo webhook da UAZAPI (35 nós). Transcreve áudios, junta mensagens seguidas, respeita a pausa quando a equipe responde à mão, a IA conduz a pré-qualificação enviando em sequência com "digitando...", atualiza a planilha e avisa o Rafael (5554999251775) quando houver candidato qualificado. Trata o pedido de saída ("SAIR"). |
 | `03-resumo-diario.json` | Seg-sex às 12h envia o resumo ao Rafael por WhatsApp. |
 
 ## 1. Planilha (Google Sheets)
@@ -16,7 +16,9 @@ Copie o **ID da planilha** (trecho da URL entre `/d/` e `/edit`).
 ## 2. Credenciais no n8n
 - **Google Sheets OAuth2**: associar aos nós "Ler contatos", "Registrar envio...", "Atualizar planilha", "Marcar não contatar".
 - **Header Auth "UAZAPI token"**: nome do header `token`, valor = token da instância. Associar a todos os nós "Enviar..." / "Confirmar..." / "Avisar...".
-- **OpenAI API** (credencial nativa do n8n): associar ao nó "Chamar IA (OpenAI)" (workflow 02).
+- **OpenAI API** (credencial nativa do n8n): associar aos nós "Chamar IA (OpenAI)" e "Transcreve (OpenAI)" (workflow 02).
+- **Postgres**: associar aos nós "Grava..." e "Confere conversa" (workflow 02). Eles usam a tabela `recrutamento_mensagens` (colunas usadas nas consultas: `id`, `message_id`, `chave`, `telefone`, `nome`, `vaga`, `direcao`, `tipo`, `texto`, `decisao`, `enviada_em`). A criação da tabela não está neste repositório: crie antes de ativar o workflow 02.
+- A baixa do áudio e os envios usam a mesma credencial Header Auth da UAZAPI.
 
 Nunca grave tokens nos arquivos nem no chat.
 
@@ -24,6 +26,7 @@ Nunca grave tokens nos arquivos nem no chat.
 - `sheet_id`: ID da planilha.
 - Workflow 01: `ativo` (**false** por padrão: nada é enviado), `vaga_ativa` ("BDR" ou "Gestor de Projetos"), `nivel_ativo` (opcional), `limite_diario` (12).
 - Workflow 03: `vaga_ativa` e `nivel_ativo` só aparecem no cabeçalho do resumo.
+- Workflow 01 e 02: `intervalo_mensagens_s` (padrão 10): tempo entre uma mensagem e outra na mesma conversa.
 - Workflow 02: `modelo_ia` (padrão `gpt-4.1`) e `notificar_numero`.
 
 Antes de ligar o disparo, combine com o Rafael qual vaga, nível e base ativar.
@@ -51,10 +54,16 @@ curl -X POST "https://v4fonta26uazapicom.uazapi.com/webhook" \
 - "SAIR" (ou equivalente) encerra os contatos, confirma e marca "não contatar".
 - Candidato `qualificado`, `não qualificado`, `sem interesse`, `não contatar` ou `revisão manual` não recebe mais respostas automáticas (o Rafael assume).
 - A IA só marca "qualificado" com todos os critérios confirmados. Se houver inconsistência ou 14 respostas sem decisão, vai para "revisão manual" e o Rafael é avisado.
-- Mensagens fora do padrão (áudio, imagem) pedem que o candidato escreva em texto.
+- Cada resposta sai em 2 a 4 mensagens curtas, uma por vez: "digitando..." (2 a 6 s conforme o tamanho), envio e pausa para fechar cerca de 10 s entre mensagens. Na prática o intervalo fica em 10 a 15 s por causa da latência da UAZAPI.
+- Áudios são baixados e transcritos (OpenAI); a IA responde ao texto transcrito. Se a transcrição falhar, ela pede que o candidato escreva. Imagens e outros formatos também pedem texto.
+- Mensagens seguidas do candidato são juntadas: só a execução da última responde a tudo de uma vez.
+- Se a equipe responder à mão pelo número, a IA fica calada naquela conversa por 24 h.
+- Limite de 10 respostas da IA por hora por número. Se o banco falhar, o fluxo segue respondendo só à mensagem atual.
+- Base de conhecimento da IA: horário de atuação, horário comercial das 8h às 18h, de segunda a sexta-feira.
 
 ## Limitações
-- Os workflows não foram executados em um n8n real: valide o mapeamento dos nós do Google Sheets na importação (se aparecer alerta de colunas, selecione a aba "Contatos" de novo).
-- Se o candidato mandar várias mensagens seguidas, cada uma gera uma resposta. Se isso incomodar, adicionar uma espera de agrupamento.
-- Se o Rafael responder manualmente pelo celular, a automação continua respondendo até o status mudar. Marque o status da linha como `revisão manual`.
+- Ao importar, valide o mapeamento dos nós do Google Sheets (se aparecer alerta de colunas, selecione a aba "Contatos" de novo).
+- Os arquivos refletem a versão ao vivo do n8n em 08/12/2026. Alterações feitas direto no n8n precisam ser exportadas de volta para cá. Não republique o workflow 02 a partir destes arquivos sem conferir se há mudanças novas no n8n.
+- A janela de resposta (7h às 22h) é do fluxo; o horário de atuação 8h às 18h é só informação que a IA pode dar ao candidato.
+- Ainda sem teste ao vivo com candidato real: aviso de qualificado e "SAIR".
 - O resumo das 12h só funciona com o workflow ativo (guarda a hora do último relatório internamente).
