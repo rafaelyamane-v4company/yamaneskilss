@@ -12,7 +12,7 @@
           ]
         }
       },
-      "id": "a36ae234-fb2b-4f93-83d4-473b38ed02d7",
+      "id": "816acf18-1200-4764-9978-d6323d7b88f3",
       "name": "A cada 10 min (seg-sex 9h-17h50)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -26,37 +26,37 @@
         "assignments": {
           "assignments": [
             {
-              "id": "15e85329-d497-4e3b-9526-16331df8fa62",
+              "id": "ce0b3831-1d9a-416f-ba50-d916037a517f",
               "name": "server_url",
               "value": "https://v4fonta26uazapicom.uazapi.com",
               "type": "string"
             },
             {
-              "id": "e6dcea60-29e7-47d5-8187-78b93d97c9fc",
+              "id": "4f69b4d7-a3c2-46c6-8195-cfae6b454b85",
               "name": "sheet_id",
               "value": "COLE_AQUI_O_ID_DA_PLANILHA",
               "type": "string"
             },
             {
-              "id": "fabd2eed-3b4c-467f-bc60-a499cb7e54e4",
+              "id": "f8b724d6-a380-4f05-8e9e-c35219530fdf",
               "name": "ativo",
               "value": false,
               "type": "boolean"
             },
             {
-              "id": "4a2b7d0b-3bc6-4d82-83de-1a32a080c307",
+              "id": "5c80ca10-3fd0-4382-8655-599f8215dc83",
               "name": "vaga_ativa",
               "value": "",
               "type": "string"
             },
             {
-              "id": "c4711d7e-3ce5-4fb8-8392-bd960f206d33",
+              "id": "d5042dc4-b485-4147-ae71-8d5b1c9e37cd",
               "name": "nivel_ativo",
               "value": "",
               "type": "string"
             },
             {
-              "id": "c3749eb6-ae46-43ee-8380-76087a28239b",
+              "id": "3b737429-cb6f-4e7f-82f5-18d76a7dbd16",
               "name": "limite_diario",
               "value": 12,
               "type": "number"
@@ -65,7 +65,7 @@
         },
         "options": {}
       },
-      "id": "81a63afe-61ed-402a-8ff1-9bafc1c42ab7",
+      "id": "e0ba9646-0c76-40e7-8769-2ce28a8e39bf",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -84,7 +84,7 @@
           },
           "conditions": [
             {
-              "id": "cb8d8dec-2c1d-486b-8789-79e3aad41196",
+              "id": "9564af93-aef3-4a3a-8225-3db16cc6d299",
               "leftValue": "={{ $json.ativo === true && String($json.vaga_ativa).trim() !== '' }}",
               "rightValue": "",
               "operator": {
@@ -98,7 +98,7 @@
         },
         "options": {}
       },
-      "id": "0f124cdd-6126-40f8-bf08-92e12f19c473",
+      "id": "d0a09c6d-e34a-4d3f-94e1-14bf96bdd382",
       "name": "Disparo ligado e vaga definida?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -123,7 +123,7 @@
         },
         "options": {}
       },
-      "id": "bc3b168e-1316-4100-bead-280e208936ee",
+      "id": "0da2cc42-ea13-4def-a796-9ea4db29f785",
       "name": "Ler contatos",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -136,7 +136,7 @@
       "parameters": {
         "jsCode": "// Escolhe UM envio por execução: follow-up vencido (prioridade) ou novo contato.\nconst cfg = $('Config').first().json;\nconst rows = $input.all().map(i => i.json);\nconst norm = s => String(s ?? '').trim().toLowerCase();\nconst brtDay = iso => iso ? new Date(new Date(iso).getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10) : '';\nconst nowIso = new Date().toISOString();\nconst today = brtDay(nowIso);\nconst limite = Number(cfg.limite_diario) || 12;\n\n// Limite diário (envios de hoje, horário de Brasília)\nconst enviadosHoje = rows.filter(r => brtDay(r.ultimo_envio_iso) === today).length;\nif (enviadosHoje >= limite) return [];\n\nconst tipoDaVaga = v => /bdr|sdr/.test(norm(v)) ? 'bdr' : /gestor|projeto/.test(norm(v)) ? 'gestor' : null;\nconst tipoVaga = tipoDaVaga(cfg.vaga_ativa);\nif (!tipoVaga) throw new Error('vaga_ativa inválida: use \"BDR\" ou \"Gestor de Projetos\".');\nconst nivelAtivo = norm(cfg.nivel_ativo);\n\nfunction normPhone(raw) {\n  let d = String(raw ?? '').replace(/\\D/g, '').replace(/^0+/, '');\n  if (d.length === 10 || d.length === 11) d = '55' + d;\n  return (d.length === 12 || d.length === 13) && d.startsWith('55') ? d : null;\n}\nconst daysSince = iso => (Date.now() - new Date(iso).getTime()) / 86400000;\n\nconst elegivel = r =>\n  tipoDaVaga(r.vaga) === tipoVaga &&\n  (!nivelAtivo || !norm(r.nivel) || norm(r.nivel) === nivelAtivo) &&\n  normPhone(r.telefone);\n\nconst followups = rows\n  .filter(r => elegivel(r) && norm(r.status) === 'enviado' && r.primeiro_envio_iso)\n  .filter(r => {\n    const n = Number(r.followups_enviados) || 0;\n    const d = daysSince(r.primeiro_envio_iso);\n    return (n === 0 && d >= 2) || (n === 1 && d >= 5);\n  })\n  .sort((a, b) => new Date(a.primeiro_envio_iso) - new Date(b.primeiro_envio_iso));\n\nconst novos = rows.filter(r => elegivel(r) && ['', 'não enviado', 'nao enviado'].includes(norm(r.status)));\n\nconst alvo = followups[0] || novos[0];\nif (!alvo) return [];\n\nconst tipo = followups[0] ? ((Number(alvo.followups_enviados) || 0) === 0 ? 'fu1' : 'fu2') : 'primeiro';\nconst p = String(alvo.nome ?? '').trim().split(/\\s+/)[0] || '';\nconst nome = p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : '';\nconst vagaTxt = tipoVaga === 'bdr' ? 'BDR/SDR' : 'Gestor de Projetos';\nconst saud = Math.random() < 0.7 ? 'Olá' : 'Oi';\nconst virg = nome ? `, ${nome}` : '';\nconst nivelTxt = (alvo.nivel || cfg.nivel_ativo) ? ' ' + String(alvo.nivel || cfg.nivel_ativo).trim() : '';\n\nconst T = {\n  bdr: {\n    primeiro: [\n      `${saud}${virg}, tudo bem? Sou o assistente do Rafael, recrutador na V4 Company Fontanella & Co, em Caxias do Sul. A V4 Company é uma empresa de marketing e vendas que ajuda negócios a crescerem com estratégia, tráfego pago e processos comerciais.`,\n      `Estamos com uma oportunidade para BDR${nivelTxt} no nosso time de Pré-Vendas: você faria a prospecção de empresas, qualificaria os contatos e agendaria reuniões para o nosso time de vendas.`,\n      `Estou entrando em contato porque você demonstrou interesse na vaga, e queremos confirmar se você ainda quer participar do processo. Podemos conversar rapidamente por aqui? Se preferir não receber mensagens, é só responder SAIR.`\n    ],\n    fu1: `Olá${virg}! Passando para saber se você teve a chance de ver a minha mensagem sobre a vaga de BDR/SDR na V4 Company Fontanella & Co. É uma posição presencial em Caxias do Sul, com plano de carreira estruturado. Podemos conversar por aqui?`,\n    fu2: `Olá${virg}, tudo bem? Esta é minha última mensagem sobre a vaga de BDR/SDR na V4 Company Fontanella & Co. Se houver interesse agora ou no futuro, é só me responder. Agradeço a atenção e desejo sucesso na sua trajetória!`\n  },\n  gestor: {\n    primeiro: `${saud}${virg}, tudo bem? Sou o assistente do Rafael, recrutador na V4 Company Fontanella & Co, em Caxias do Sul. Estamos buscando um(a) Gestor(a) de Projetos para cuidar do sucesso dos nossos clientes e da execução das nossas squads, e o seu perfil chamou a nossa atenção. Faz sentido conversarmos rapidamente por aqui? Se preferir não receber mensagens, é só responder SAIR.`,\n    fu1: `Olá${virg}! Passando para saber se você viu a minha mensagem sobre a vaga de Gestor de Projetos na V4 Company Fontanella & Co. É uma posição presencial em Caxias do Sul, com trilha de desenvolvimento e plano de carreira. Podemos conversar por aqui?`,\n    fu2: `Olá${virg}, tudo bem? Esta é minha última mensagem sobre a vaga de Gestor de Projetos na V4 Company Fontanella & Co. Se houver interesse agora ou no futuro, é só me responder. Agradeço a atenção e desejo sucesso na sua trajetória!`\n  }\n};\nconst bruto = T[tipoVaga][tipo];\nconst parts = Array.isArray(bruto) ? bruto : [bruto];\nconst text = parts.join('\\n\\n');\n\nlet hist = [];\ntry { hist = JSON.parse(alvo.historico || '[]'); } catch (e) { hist = []; }\nhist.push({ r: 'assistant', t: text, at: nowIso, tipo });\n\nconst campos = {\n  row_number: alvo.row_number,\n  status: 'enviado',\n  followups_enviados: tipo === 'primeiro' ? 0 : (Number(alvo.followups_enviados) || 0) + 1,\n  primeiro_envio_iso: tipo === 'primeiro' ? nowIso : alvo.primeiro_envio_iso,\n  ultimo_envio_iso: nowIso,\n  historico: JSON.stringify(hist),\n  atualizado_em: nowIso\n};\n\nreturn [{ json: {\n  row_number: alvo.row_number,\n  number: normPhone(alvo.telefone),\n  nome, vaga: vagaTxt, tipo, text, parts,\n  track_id: `lead-${alvo.row_number}-${tipo}`,\n  delay_ms: 2000 + Math.floor(Math.random() * 4000),\n  espera_s: Math.floor(Math.random() * 90),\n  campos\n} }];\n"
       },
-      "id": "11a1f2ac-cea3-49f6-ac69-74398c07db00",
+      "id": "d3e86613-e99c-4604-baf4-868b7b0c64c5",
       "name": "Escolher próximo envio",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -151,7 +151,7 @@
         "amount": "={{ $('Escolher próximo envio').first().json.espera_s }}",
         "unit": "seconds"
       },
-      "id": "1af23e08-7e11-4744-b882-aabab55deeb3",
+      "id": "4a5499b7-eaee-4f3a-be7f-8972a8744b11",
       "name": "Espera aleatória (0-90 s)",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -159,13 +159,13 @@
         1100,
         300
       ],
-      "webhookId": "3ab0cb18-d5fc-4a24-a10f-cef30ec81db9"
+      "webhookId": "c0a8435b-8772-451a-8976-01e411a7cb62"
     },
     {
       "parameters": {
         "jsCode": "// Uma mensagem por parte; o HTTP Request envia em sequência com intervalo.\nconst c = $('Escolher próximo envio').first().json;\nreturn c.parts.map((t, i) => ({ json: {\n  number: c.number, text: t,\n  track_id: `${c.track_id}-${i + 1}`,\n  delay_ms: Math.min(7000, 1500 + t.length * 30)\n} }));\n"
       },
-      "id": "23b2034a-2856-46db-a70e-a60eb436c0ba",
+      "id": "71b7e071-04d4-438c-9ab2-8a4d2457ed42",
       "name": "Dividir em mensagens",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -193,7 +193,7 @@
           }
         }
       },
-      "id": "41d7d766-bb9b-427f-a44a-b279146e72dd",
+      "id": "57206cda-fed1-45ff-9d9e-83e9818858d3",
       "name": "Enviar WhatsApp (UAZAPI)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -237,7 +237,7 @@
         },
         "options": {}
       },
-      "id": "26085bfe-bbde-4065-8aaf-bceccf9c8bd0",
+      "id": "0f980bc9-65e3-4a9e-8d96-f74f24aa64bb",
       "name": "Registrar envio na planilha",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -249,7 +249,7 @@
     },
     {
       "parameters": {},
-      "id": "79410cf9-3d0e-4264-b03e-15d37c342d73",
+      "id": "0b5c992a-c49b-4b9a-b4f5-6f1642075e33",
       "name": "Falha no envio (planilha não alterada)",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
