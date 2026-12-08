@@ -8,7 +8,7 @@
         "responseMode": "onReceived",
         "options": {}
       },
-      "id": "5e2a1258-9132-475a-ad0c-80f432c73667",
+      "id": "69bcbb76-1040-4d57-9c45-1478138fcc55",
       "name": "Webhook UAZAPI",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -16,32 +16,32 @@
         0,
         300
       ],
-      "webhookId": "7172dd74-72fa-49bd-bdb1-89950d53c24f"
+      "webhookId": "7ae7c3d1-e910-43a8-977d-46692c762c1f"
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "b21180f7-1823-4d3b-8bb8-f49d9c9ffc02",
+              "id": "0ab0a4de-377c-4c2e-9945-15a79194dd72",
               "name": "server_url",
               "value": "https://v4fonta26uazapicom.uazapi.com",
               "type": "string"
             },
             {
-              "id": "5707d410-5f09-48ce-bc12-7ec052cfa547",
+              "id": "e56d6363-595f-4cd5-9c7f-db811f2916a8",
               "name": "sheet_id",
               "value": "COLE_AQUI_O_ID_DA_PLANILHA",
               "type": "string"
             },
             {
-              "id": "e712d535-e879-4a0d-aeb1-0be4120c1862",
+              "id": "77e7888e-77b0-4bd5-bd41-2af04fcfebe5",
               "name": "modelo_ia",
               "value": "gpt-4.1",
               "type": "string"
             },
             {
-              "id": "c3e0c5f8-058a-4336-b38d-2ef29f08616e",
+              "id": "9aedfed1-bc4c-4b0b-a98f-d10145f48a44",
               "name": "notificar_numero",
               "value": "5554999251775",
               "type": "string"
@@ -50,7 +50,7 @@
         },
         "options": {}
       },
-      "id": "f910ce18-0b79-4754-9abc-848cc2d9c554",
+      "id": "be86db0a-83ba-4374-8bcc-d61e2c5beb2b",
       "name": "Config",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -63,7 +63,7 @@
       "parameters": {
         "jsCode": "// Trava: enquanto a planilha não for configurada no Config, não processa nada.\nif (String($('Config').first().json.sheet_id || '').startsWith('COLE_AQUI')) return [];\n// Normaliza o evento da UAZAPI e descarta o que não deve ser respondido.\nconst body = $input.first().json.body || $input.first().json;\nif (body.EventType !== 'messages') return [];\nconst m = body.message || {};\nif (m.fromMe === true || m.wasSentByApi === true || m.isGroup === true) return [];\nconst chatid = String(m.chatid || '');\nif (!chatid || /@g\\.us$|@newsletter$|status@broadcast/.test(chatid)) return [];\n\n// Deduplicação por ID da mensagem (últimos 300)\nconst sd = $getWorkflowStaticData('global');\nsd.vistos = sd.vistos || [];\nconst mid = String(m.messageid || m.id || '');\nif (mid) {\n  if (sd.vistos.includes(mid)) return [];\n  sd.vistos.push(mid);\n  if (sd.vistos.length > 300) sd.vistos = sd.vistos.slice(-300);\n}\n\n// Telefone: chatid normal ou, se vier como @lid, o sender_pn\nlet tel = chatid.endsWith('@lid') ? String(m.sender_pn || '') : chatid.split('@')[0];\ntel = tel.replace(/\\D/g, '');\nif (!tel) return [];\n\nlet texto = String(m.text || '').trim();\nif (!texto) texto = `[o candidato enviou uma mensagem do tipo \"${m.messageType || 'desconhecido'}\", que o assistente não consegue ler; peça gentilmente que responda por texto]`;\n\nreturn [{ json: { telefone: tel, texto, messageid: mid, nome_whatsapp: m.senderName || '', recebido_em: new Date().toISOString() } }];\n"
       },
-      "id": "6223126f-af07-47fd-9e11-4490f775ab54",
+      "id": "cde76a7b-4456-443f-bd28-8e158094929f",
       "name": "Filtrar mensagem",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -88,7 +88,7 @@
         },
         "options": {}
       },
-      "id": "4e7db853-4d13-4773-9d68-fe7c4c948571",
+      "id": "c3590930-eb16-4504-949b-1bdd732b8c61",
       "name": "Ler contatos",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -101,7 +101,7 @@
       "parameters": {
         "jsCode": "// Localiza o candidato na planilha (DDD + últimos 8 dígitos, tolerando o 9º dígito).\nconst msg = $('Filtrar mensagem').first().json;\nconst rows = $input.all().map(i => i.json);\nconst norm = s => String(s ?? '').trim().toLowerCase();\nconst chave = raw => {\n  let d = String(raw ?? '').replace(/\\D/g, '').replace(/^0+/, '');\n  if (d.length === 10 || d.length === 11) d = '55' + d;\n  return d.length >= 12 ? d.slice(2, 4) + d.slice(-8) : null;\n};\nconst k = chave(msg.telefone);\nconst r = k ? rows.find(x => chave(x.telefone) === k) : null;\nif (!r) return [];                                   // número fora da base: ignora\n\nconst st = norm(r.status);\n// A IA só responde a quem o fluxo de prospecção já contatou e que ainda está em andamento.\n// Contatos não abordados, encerrados, em revisão manual ou removidos ficam com o Rafael/Fran.\nconst emAndamento = ['enviado', 'em qualificação', 'em qualificacao'];\nif (!emAndamento.includes(st)) return [];\n\nlet hist = [];\ntry { hist = JSON.parse(r.historico || '[]'); } catch (e) { hist = []; }\nconst sair = /^\\W*(sair|parar|pare|stop|remover|descadastrar)\\W*$/i.test(msg.texto) ||\n  /(não|nao)\\s+(quero|desejo)\\s+(mais\\s+)?(receber|contato|mensagens)/i.test(msg.texto);\n\nreturn [{ json: {\n  row_number: r.row_number,\n  telefone_envio: String(msg.telefone),\n  nome: String(r.nome || msg.nome_whatsapp || '').trim(),\n  vaga: r.vaga, nivel: r.nivel, status: r.status,\n  historico: hist, texto: msg.texto, recebido_em: msg.recebido_em,\n  sair\n} }];\n"
       },
-      "id": "6059b017-076e-4b6b-9279-73f03b9f8976",
+      "id": "5e8c5c09-dccc-46be-8d00-c2dc2377ee7e",
       "name": "Localizar candidato",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -120,7 +120,7 @@
           },
           "conditions": [
             {
-              "id": "1a27e38e-602b-4975-b3ed-18009951b9c5",
+              "id": "e98f272e-7091-4fd0-b933-d85304104be6",
               "leftValue": "={{ $json.sair }}",
               "rightValue": "",
               "operator": {
@@ -134,7 +134,7 @@
         },
         "options": {}
       },
-      "id": "b502cae3-260f-43d9-a4a1-a68929fe4a3f",
+      "id": "d9ca65d8-9425-4841-97dd-b672606007b0",
       "name": "Pediu para sair?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -147,7 +147,7 @@
       "parameters": {
         "jsCode": "const c = $input.first().json;\nconst nowIso = new Date().toISOString();\nconst hist = Array.isArray(c.historico) ? [...c.historico] : [];\nhist.push({ r: 'user', t: c.texto, at: c.recebido_em });\nconst resposta = `Tudo bem${c.nome ? ', ' + String(c.nome).trim().split(/\\s+/)[0] : ''}. Removi o seu contato da nossa lista e você não receberá novas mensagens. Agradeço a atenção e desejo muito sucesso!`;\nhist.push({ r: 'assistant', t: resposta, at: nowIso });\nreturn [{ json: {\n  number: c.telefone_envio, resposta, delay_ms: 2000,\n  campos: { row_number: c.row_number, status: 'não contatar', ultima_resposta_iso: c.recebido_em, historico: JSON.stringify(hist), atualizado_em: nowIso }\n} }];\n"
       },
-      "id": "8e362b2b-1ab3-49de-babe-63f415bc5e0b",
+      "id": "022aa7ad-bc29-474e-b7d6-81d4f26b3e69",
       "name": "Preparar saída (SAIR)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -169,7 +169,7 @@
           "timeout": 30000
         }
       },
-      "id": "d86f8102-449f-406a-b05e-be0ed8047b6e",
+      "id": "2cf92e4c-b70e-449a-9796-5466c34a7a38",
       "name": "Confirmar remoção",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -210,7 +210,7 @@
         },
         "options": {}
       },
-      "id": "415a1181-c1cb-4af5-81e3-c2c9413f3694",
+      "id": "4c883b90-8164-4baf-91a9-efaee0c48548",
       "name": "Marcar não contatar",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -223,7 +223,7 @@
       "parameters": {
         "jsCode": "// Janela de resposta 7h-22h (Brasília). Dentro: espera curta e natural. Fora: espera até 7h.\nconst c = $input.first().json;\nconst brt = new Date(Date.now() - 3 * 3600 * 1000);\nconst h = brt.getUTCHours();\nlet seg;\nif (h >= 7 && h < 22) {\n  seg = 15 + Math.floor(Math.random() * 30);\n} else {\n  const alvo = new Date(brt);\n  if (h >= 22) alvo.setUTCDate(alvo.getUTCDate() + 1);\n  alvo.setUTCHours(7, 0, 0, 0);\n  seg = Math.max(60, Math.floor((alvo - brt) / 1000)) + Math.floor(Math.random() * 600);\n}\nreturn [{ json: { ...c, wait_seconds: seg } }];\n"
       },
-      "id": "5e077887-2c68-4af0-b367-97b3de1cafdb",
+      "id": "308c5a77-11e4-407c-8b38-bb0ae03105a9",
       "name": "Janela de resposta (7h-22h)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -238,7 +238,7 @@
         "amount": "={{ $json.wait_seconds }}",
         "unit": "seconds"
       },
-      "id": "a3020060-d3e3-49ae-92ec-77ac8aa5cdf1",
+      "id": "036dc62f-86a6-4df9-9325-b1cb8dd2bfc8",
       "name": "Aguardar janela",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -246,13 +246,13 @@
         1540,
         460
       ],
-      "webhookId": "460906a3-fa96-46c7-b164-a4f7dcdb21ed"
+      "webhookId": "8a501ff7-c23e-4f2c-a63e-7bc0c6fce8a0"
     },
     {
       "parameters": {
         "jsCode": "// Monta a chamada à API da OpenAI (chat completions, saída em JSON) com o prompt de pré-qualificação aprovado.\nconst cfg = $('Config').first().json;\nconst c = $('Localizar candidato').first().json;\nconst vagaTxt = /bdr|sdr/i.test(c.vaga) ? 'BDR/SDR (Pré-Vendas, Tribo Receitas)' : 'Gestor de Projetos (Analista de PE&G)';\nconst ehBdr = /bdr|sdr/i.test(c.vaga);\n\nconst ferramentas = ehBdr\n  ? 'CRM que já utilizou, ferramentas de cadência e ligação, frameworks de qualificação (SPIN, BANT, SPICED), rotina de volume de contatos diários e experiência com outbound/inbound.'\n  : 'eKyte ou outras ferramentas de gestão de projetos, Scrum/metodologias ágeis, pacote Office/Google, análise de dados e métricas (NPS, churn, retenção) e experiência em relacionamento com clientes.';\nconst nivelTxt = ehBdr\n  ? 'Júnior: uso básico de CRM e cadências, disciplina operacional. Pleno: diagnóstico aprofundado, autonomia na qualificação e na gestão de pipeline. Sênior: otimização de funil, análise de CRM, apoio ao time.'\n  : 'Júnior (V1): gestão operacional da carteira, atendimento e organização. Pleno (V2): carteira autônoma, NPS, retenção, análise de dados. Sênior (V3): contas complexas, upsell, vendas consultivas, mentoria. Especialista (V4): key accounts, estratégia e inovação.';\n\nconst system = `Você é o assistente do Rafael, recrutador na V4 Company Fontanella & Co (Caxias do Sul/RS). Você conversa por WhatsApp com um candidato prospectado e faz a PRÉ-QUALIFICAÇÃO. A primeira mensagem (apresentação e convite) já foi enviada.\n\nCANDIDATO: ${c.nome || '(nome não informado)'}\nVAGA: ${vagaTxt}\nNÍVEL BUSCADO: ${c.nivel || cfg.nivel_ativo || '(não informado)'}\n\nTOM: formal e amigável, direto e claro, educado e leve. Mensagens curtas para WhatsApp, poucos emojis, jamais palavrões ou gírias pesadas. Faça UMA pergunta por vez. Trate como convite para integrar um time, não como venda.\n\nCONDIÇÕES (únicas que podem ser citadas; nunca invente outras): presencial em Caxias do Sul; contratação PJ; remuneração fixa; Cartão Caju com auxílio; Starbem; TotalPass; acesso ao English Pass; trilha de desenvolvimento e plano de carreira.\nSALÁRIO: nunca cite valores. Se perguntarem, responda: \"Seguimos os valores de mercado. Se avançarmos para uma call, alinhamos isso diretamente com você.\" Não pergunte pretensão salarial.\n\nIDENTIDADE: você é um assistente virtual. Se perguntarem se é pessoa ou IA, diga com honestidade que é um assistente virtual do Rafael.\n\nROTEIRO (uma pergunta por vez, na ordem natural da conversa):\n a) Reside em Caxias do Sul? Só moradores locais podem ser qualificados.\n b) Disponibilidade para atuar presencialmente e aceitar contratação PJ.\n c) Histórico profissional e formação compatíveis com o nível da vaga.\n d) Conhecimento em ferramentas e softwares: ${ferramentas} Ajuste a profundidade ao nível: ${nivelTxt}\n e) Trajetória e motivos de troca de empresa (atenção a \"job hopping\": trocas frequentes sem motivo sólido).\n f) Motivação para avaliar a V4.\n g) Cultura V4 (Extreme Ownership, foco em soluções, comprometimento com acordos, alta performance, mentalidade de dono): faça 1 ou 2 perguntas como \"Qual foi o feedback mais difícil que você recebeu?\" ou \"Conte uma situação de pressão em que tudo começou a dar errado\", pedindo resposta em situação, ação e resultado.\n h) Confirme que a rotina da V4 é dinâmica, acompanha as mudanças do mercado, tem comunicação direta e ambiente desafiador, e que o candidato se sente confortável com isso.\nSe o candidato já respondeu algo espontaneamente, não repita a pergunta.\n\nPROIBIDO: perguntas discriminatórias (idade, estado civil, filhos, religião, política, orientação, saúde etc.). Avalie apenas experiência e comportamento profissional. Se não souber algo, diga que o Rafael esclarece na call. Não envie links nem o vídeo de cultura.\n\nCRITÉRIOS PARA QUALIFICAR (todos): mora em Caxias do Sul; disponibilidade presencial; aceita PJ; formação e experiência compatíveis com o nível, incluindo conhecimento das ferramentas; boa aderência à cultura e à rotina dinâmica; sem sinal forte de job hopping injustificado.\n- Só use \"qualificado\" depois de ter evidência de TODOS os critérios.\n- Se o candidato claramente NÃO atende a um critério eliminatório (não mora em Caxias do Sul, não aceita presencial ou PJ, não tem o nível), use \"nao_qualificado\" e encerre com cordialidade e agradecimento.\n- Se disser que não tem interesse, use \"sem_interesse\" e encerre com cordialidade.\n- Ao qualificar, agradeça e diga que o Rafael entrará em contato para uma call.\n\nSAÍDA: responda SOMENTE com um JSON válido, sem texto fora dele, neste formato:\n{\"resposta\":\"texto exato a enviar ao candidato\",\"decisao\":\"continuar|qualificado|nao_qualificado|sem_interesse\",\"resumo\":\"3 a 5 linhas com os pontos-chave e trechos das respostas que justificam a decisão\",\"criterios\":{\"mora_caxias\":true|false|null,\"presencial\":true|false|null,\"pj\":true|false|null,\"experiencia\":true|false|null,\"cultura\":true|false|null,\"sem_job_hopping\":true|false|null}}\nUse null quando ainda não houver evidência.`;\n\n// Histórico -> mensagens (começa com \"user\", sem papéis repetidos)\nconst msgs = [];\nconst push = (role, content) => {\n  if (!content) return;\n  if (msgs.length && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += '\\n' + content;\n  else msgs.push({ role, content });\n};\npush('user', '(início da conversa: abaixo está o que o assistente já enviou e o que o candidato respondeu)');\nfor (const h of (c.historico || []).slice(-30)) push(h.r === 'assistant' ? 'assistant' : 'user', h.t);\npush('user', c.texto);\n\nreturn [{ json: { ia_body: {\n  model: cfg.modelo_ia, temperature: 0.4, max_tokens: 1024,\n  response_format: { type: 'json_object' },\n  messages: [{ role: 'system', content: system }, ...msgs]\n} } }];\n"
       },
-      "id": "e54ee6eb-ea4e-42db-bdda-d0710a8b34e5",
+      "id": "277e31a8-2df1-4ef0-8a3f-c08e6f16f23a",
       "name": "Montar chamada IA",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -274,7 +274,7 @@
           "timeout": 90000
         }
       },
-      "id": "1a93d9a6-69fe-4a59-a67f-8a7e1f4ecb61",
+      "id": "e00ecbf8-f242-4c0e-92a4-519ba71c2754",
       "name": "Chamar IA (OpenAI)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -290,7 +290,7 @@
       "parameters": {
         "jsCode": "// Interpreta o JSON da IA e prepara resposta, campos da planilha e notificação.\nconst c = $('Localizar candidato').first().json;\nconst resp = $input.first().json;\nconst raw = (resp.choices && resp.choices[0] && resp.choices[0].message && resp.choices[0].message.content) || '';\nconst nowIso = new Date().toISOString();\n\nlet out = null;\ntry {\n  const i = raw.indexOf('{'), j = raw.lastIndexOf('}');\n  out = JSON.parse(raw.slice(i, j + 1));\n} catch (e) { out = null; }\n\nconst hist = Array.isArray(c.historico) ? [...c.historico] : [];\nhist.push({ r: 'user', t: c.texto, at: c.recebido_em });\nconst turnosUsuario = hist.filter(h => h.r === 'user').length;\n\nlet decisao = out && ['continuar', 'qualificado', 'nao_qualificado', 'sem_interesse'].includes(out.decisao) ? out.decisao : 'revisao';\nlet resposta = out && typeof out.resposta === 'string' ? out.resposta.trim() : '';\nconst crit = (out && out.criterios) || {};\n\n// Travas de segurança\nif (decisao === 'qualificado') {\n  const v = Object.values({ a: crit.mora_caxias, b: crit.presencial, c: crit.pj, d: crit.experiencia, e: crit.cultura, f: crit.sem_job_hopping });\n  if (v.some(x => x !== true)) decisao = 'revisao';   // inconsistência: Rafael revisa\n}\nif (decisao === 'continuar' && turnosUsuario >= 14) decisao = 'revisao';\nif (!resposta) decisao = 'revisao';\nif (decisao === 'revisao') resposta = '';\n\nconst statusMap = { continuar: 'em qualificação', qualificado: 'qualificado', nao_qualificado: 'não qualificado', sem_interesse: 'sem interesse', revisao: 'revisão manual' };\nif (resposta) hist.push({ r: 'assistant', t: resposta, at: nowIso });\n\nconst resumo = (out && out.resumo) ? String(out.resumo) : '';\nconst campos = {\n  row_number: c.row_number,\n  status: statusMap[decisao],\n  ultima_resposta_iso: c.recebido_em,\n  historico: JSON.stringify(hist),\n  resumo,\n  atualizado_em: nowIso\n};\n\nlet notificacao = '';\nif (decisao === 'qualificado') {\n  notificacao = `Rafael, temos um candidato qualificado para seguir com você.\\n\\nNome: ${c.nome}\\nTelefone: ${c.telefone_envio}\\nVaga: ${c.vaga}${c.nivel ? ' (' + c.nivel + ')' : ''}\\n\\nResumo:\\n${resumo}`;\n} else if (decisao === 'revisao') {\n  notificacao = `Rafael, a conversa com ${c.nome || c.telefone_envio} (${c.vaga}) precisa de revisão manual. Telefone: ${c.telefone_envio}.\\nÚltima mensagem do candidato: \"${c.texto.slice(0, 300)}\"`;\n}\n\nreturn [{ json: {\n  decisao, resposta, campos, notificacao,\n  notificar: notificacao !== '',\n  tem_resposta: resposta !== '',\n  number: c.telefone_envio,\n  delay_ms: Math.min(8000, 1500 + resposta.length * 35)\n} }];\n"
       },
-      "id": "a0f79e3e-1a7b-4cee-8534-120bbd4d3a7e",
+      "id": "a29e7c39-0168-4de0-8f3a-b7d816a80de9",
       "name": "Interpretar resposta",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -309,7 +309,7 @@
           },
           "conditions": [
             {
-              "id": "1bf7a00c-eb91-4f9e-9465-eeaa6163da4a",
+              "id": "14929355-ccd0-494c-873b-f7c89910b514",
               "leftValue": "={{ $json.tem_resposta }}",
               "rightValue": "",
               "operator": {
@@ -323,7 +323,7 @@
         },
         "options": {}
       },
-      "id": "99a55d80-358b-4a7a-8f54-29ae552fefae",
+      "id": "396ab833-a3e1-4dfd-92dc-034cd1c11a65",
       "name": "Há resposta a enviar?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -345,7 +345,7 @@
           "timeout": 30000
         }
       },
-      "id": "5d171b70-7341-4f4f-bfe3-997111f8857c",
+      "id": "18edc0aa-a073-46d0-a81a-7a928d35a4dc",
       "name": "Enviar resposta ao candidato",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -387,7 +387,7 @@
         },
         "options": {}
       },
-      "id": "9f1430a7-050c-4495-afe7-52cc4c18440b",
+      "id": "a3e4eabd-959c-47c5-80f7-ee583078423d",
       "name": "Atualizar planilha",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -406,7 +406,7 @@
           },
           "conditions": [
             {
-              "id": "612c0385-45b2-411c-8c0e-6b3e0f06f84d",
+              "id": "9dccbf19-6c71-4303-a443-193f3dafb460",
               "leftValue": "={{ $('Interpretar resposta').first().json.notificar }}",
               "rightValue": "",
               "operator": {
@@ -420,7 +420,7 @@
         },
         "options": {}
       },
-      "id": "6281dcea-94f4-4466-9eb9-9ea66eaa589f",
+      "id": "b0e12d26-25b4-4067-9583-a8ac56ccb199",
       "name": "Avisar o Rafael?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -442,7 +442,7 @@
           "timeout": 30000
         }
       },
-      "id": "734ad230-f5e9-461a-88dc-9c0e161f0cd7",
+      "id": "05142e7c-60d5-45f4-8401-12cd57ecdf39",
       "name": "Avisar Rafael (WhatsApp)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
