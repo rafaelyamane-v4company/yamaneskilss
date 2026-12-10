@@ -55,7 +55,7 @@ curl -X POST "https://v4fonta26uazapicom.uazapi.com/webhook" \
 - Respostas a candidatos entre 7h e 22h; fora disso aguardam até as 7h.
 - "SAIR" (ou equivalente) encerra os contatos, confirma e marca "não contatar".
 - Candidato `qualificado`, `não qualificado`, `sem interesse`, `não contatar` ou `revisão manual` não recebe mais respostas automáticas (o Rafael assume).
-- A IA só marca "qualificado" com todos os critérios confirmados. Se houver inconsistência ou 14 respostas sem decisão, vai para "revisão manual" e o Rafael é avisado.
+- A IA só marca "qualificado" com todos os critérios confirmados. Se houver inconsistência, vai para "revisão manual" e o Rafael é avisado. Não há teto de mensagens: conversas em andamento seguem até a IA decidir (a única trava é o limite de 10 respostas da IA por hora por número).
 - Cada resposta sai em 2 a 4 mensagens curtas, uma por vez: "digitando..." (2 a 6 s conforme o tamanho), envio e pausa para fechar cerca de 10 s entre mensagens. Na prática o intervalo fica em 10 a 15 s por causa da latência da UAZAPI.
 - Áudios são baixados e transcritos (OpenAI); a IA responde ao texto transcrito. Se a transcrição falhar, ela pede que o candidato escreva. Imagens e outros formatos também pedem texto.
 - Mensagens seguidas do candidato são juntadas: só a execução da última responde a tudo de uma vez.
