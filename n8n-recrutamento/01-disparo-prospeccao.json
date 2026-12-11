@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "9ef898f7-9d0d-4718-9ba2-993f01c327bb",
-      "name": "A cada 10 min (seg-sex 9h-17h50)",
+      "name": "A cada 10 min (seg-sáb 9h-17h50)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -15,7 +15,7 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "*/10 9-17 * * 1-5"
+              "expression": "*/10 9-17 * * 1-6"
             }
           ]
         }
@@ -417,17 +417,6 @@
         ]
       ]
     },
-    "A cada 10 min (seg-sex 9h-17h50)": {
-      "main": [
-        [
-          {
-            "node": "Config",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Config": {
       "main": [
         [
@@ -499,6 +488,17 @@
         [
           {
             "node": "Registrar envio na planilha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A cada 10 min (seg-sáb 9h-17h50)": {
+      "main": [
+        [
+          {
+            "node": "Config",
             "type": "main",
             "index": 0
           }

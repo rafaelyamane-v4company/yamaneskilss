@@ -4,7 +4,7 @@ Três workflows para importar no n8n (Workflows → Import from File).
 
 | Arquivo | O que faz |
 |---|---|
-| `01-disparo-prospeccao.json` | Seg-sex, a cada 10 min (9h às 17h50), envia **1** mensagem: follow-up vencido (2 e 5 dias) ou novo contato. Limite diário configurável (padrão 12). |
+| `01-disparo-prospeccao.json` | Seg-sáb, a cada 10 min (9h às 17h50), envia **1** mensagem: follow-up vencido (2 e 5 dias) ou novo contato. Limite diário configurável (padrão 12). |
 | `02-recebimento-e-qualificacao.json` | Recebe as respostas pelo webhook da UAZAPI (35 nós). Transcreve áudios, junta mensagens seguidas, respeita a pausa quando a equipe responde à mão, a IA conduz a pré-qualificação enviando em sequência com "digitando...", atualiza a planilha e avisa o Rafael (5554999251775) quando houver candidato qualificado. Trata o pedido de saída ("SAIR"). |
 | `03-resumo-diario.json` | Seg-sex às 12h envia o resumo ao Rafael por WhatsApp. |
 
@@ -48,7 +48,7 @@ curl -X POST "https://v4fonta26uazapicom.uazapi.com/webhook" \
 5. Só então carregue a base real.
 
 ## Regras embutidas
-- Disparos novos: seg-sex, 9h às 17h50 (horário de Brasília), 1 a cada 10 min + espera aleatória de até 90 s.
+- Disparos novos: seg-sáb, 9h às 17h50 (horário de Brasília), 1 a cada 10 min + espera aleatória de até 90 s.
 - Número sem WhatsApp (erro "not on WhatsApp" da UAZAPI) no primeiro contato: a linha recebe o status "número sem WhatsApp" e a fila segue para o próximo contato. Outros erros de envio não gravam nada e o contato é tentado de novo no ciclo seguinte.
 - Candidato qualificado: além do aviso ao Rafael, o fluxo grava (ou atualiza, sem duplicar pelo telefone) uma linha na aba **Aprovados** da mesma planilha: nome, telefone, vaga, nível, situação, resumo da IA e data/hora da qualificação (Brasília). As colunas "Pontos de atenção", "Call" e "Resultado" ficam para o Rafael preencher. Se a gravação falhar, o aviso ao Rafael não é afetado.
 - Conversa parada: se o candidato está "em qualificação", o último item do histórico é da IA e passaram 24 h (constante `HORAS_PARADA` no nó "Escolher próximo envio"), sai **1** lembrete perguntando se ainda faz sentido seguir (inclui a opção SAIR). O status continua "em qualificação", conta no limite diário e fica registrado no histórico (`tipo: lembrete`). Segue a mesma janela do disparo. Se o candidato responder, a IA retoma a conversa.
