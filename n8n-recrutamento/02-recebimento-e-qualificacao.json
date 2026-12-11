@@ -930,6 +930,90 @@
       "parameters": {
         "amount": 600
       }
+    },
+    {
+      "id": "ap-if-0001",
+      "name": "Candidato qualificado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5376,
+        288
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "ap-1",
+              "leftValue": "={{ $('Interpretar resposta').first().json.decisao }}",
+              "rightValue": "qualificado",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ap-sheet-0001",
+      "name": "Registrar na aba Aprovados",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        5600,
+        288
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Config').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Aprovados"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nome": "={{ $('Localizar candidato').first().json.nome }}",
+            "Telefone": "={{ $('Localizar candidato').first().json.telefone_planilha || $('Localizar candidato').first().json.telefone_envio }}",
+            "Vaga": "={{ $('Localizar candidato').first().json.vaga }}",
+            "Nível": "={{ $('Localizar candidato').first().json.nivel }}",
+            "Situação": "Qualificado",
+            "Resumo da IA": "={{ $('Interpretar resposta').first().json.campos.resumo }}",
+            "Qualificado em (Brasília)": "={{ $now.setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy HH:mm') }}"
+          },
+          "matchingColumns": [
+            "Telefone"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "9lYKM3YACxz4C1yg",
+          "name": "Google Sheets William"
+        }
+      }
     }
   ],
   "connections": {
@@ -1181,6 +1265,11 @@
             "node": "Avisar o Rafael?",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Candidato qualificado?",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -1359,6 +1448,18 @@
             "index": 0
           }
         ]
+      ]
+    },
+    "Candidato qualificado?": {
+      "main": [
+        [
+          {
+            "node": "Registrar na aba Aprovados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     }
   },
